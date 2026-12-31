@@ -177,6 +177,33 @@
     }
   }
 
+  function loadFileLocaleConverter(locale) {
+    const exportName = locale.replace(/-([a-z\d])/gi, (_, letter) => letter.toUpperCase());
+    const existingConverter = window.n2words && window.n2words[exportName];
+    if (typeof existingConverter === 'function') {
+      return Promise.resolve({ toCardinal: existingConverter });
+    }
+
+    return new Promise((resolve, reject) => {
+      const script = document.createElement('script');
+      script.src = new URL(`vendor/n2words/${locale}.umd.js`, document.baseURI).href;
+      script.onload = () => {
+        script.remove();
+        const converter = window.n2words && window.n2words[exportName];
+        if (typeof converter === 'function') {
+          resolve({ toCardinal: converter });
+        } else {
+          reject(new Error(`Number words are unavailable for ${locale}`));
+        }
+      };
+      script.onerror = () => {
+        script.remove();
+        reject(new Error(`Could not load number words for ${locale}`));
+      };
+      document.head.appendChild(script);
+    });
+  }
+
   async function loadLanguageConverter(locale) {
     const converterLocale = resolveConverterLocale(locale);
     if (localeConverters.has(converterLocale)) return localeConverters.get(converterLocale);
@@ -187,8 +214,9 @@
 
     for (const candidate of candidates) {
       try {
-        const moduleUrl = new URL(`vendor/n2words/${candidate}.js`, document.baseURI);
-        const module = await import(moduleUrl.href);
+        const module = location.protocol === 'file:'
+          ? await loadFileLocaleConverter(candidate)
+          : await import(new URL(`vendor/n2words/${candidate}.js`, document.baseURI).href);
         if (typeof module.toCardinal === 'function') {
           localeConverters.set(converterLocale, module);
           return module;
