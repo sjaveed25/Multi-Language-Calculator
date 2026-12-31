@@ -8,6 +8,7 @@
 const path = require('node:path');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
+const { pathToFileURL } = require('node:url');
 const { chromium } = require('playwright-core');
 
 const APP_URL = process.env.APP_URL || 'http://127.0.0.1:4173';
@@ -675,6 +676,24 @@ const tests = [
       assert.equal(await page.locator('#percentOfResult').innerText(), '= 30');
       assert.equal((await getDisplay(page)).primary, '30');
       return 'Language changes cleared stale arithmetic and tool inputs/results while preserving history';
+    }
+  },
+  {
+    id: 'P32',
+    name: 'Positive: number words load when opening index.html directly',
+    positive: true,
+    async run(page) {
+      await page.goto(pathToFileURL(path.join(process.cwd(), 'index.html')).href);
+      await page.waitForSelector('#languageSelect');
+      await page.selectOption('#languageSelect', 'en-US');
+      await page.waitForFunction(() =>
+        document.querySelector('.key-num[data-digit="1"] .key-word').textContent === 'one' &&
+        document.querySelector('.key-num[data-digit="2"] .key-word').textContent === 'two' &&
+        document.querySelector('.key-num[data-digit="3"] .key-word').textContent === 'three');
+      assert.equal((await page.locator('#primaryOutput').innerText()).trim(), 'zero');
+      await enterNumber(page, '2');
+      assert.equal((await page.locator('#primaryOutput').innerText()).trim(), 'two');
+      return 'English number words work from file:// without an HTTP server';
     }
   },
   {

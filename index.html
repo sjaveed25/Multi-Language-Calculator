@@ -62,7 +62,7 @@
     <div class="workspace-grid">
       <section class="calculator-card">
         <!-- Display Screen -->
-        <div class="display" id="displayArea" aria-live="polite">
+        <div class="display" id="displayArea">
           <div class="display-top-row">
             <div class="expression-line" id="expressionLine"></div>
             <div class="display-tools">
@@ -82,8 +82,10 @@
             </div>
           </div>
 
-          <div class="primary-output" id="primaryOutput">பூஜ்யம்</div>
-          <div class="secondary-output" id="secondaryOutput">poojyam</div>
+          <div class="display-readout" aria-live="polite">
+            <div class="primary-output" id="primaryOutput">பூஜ்யம்</div>
+            <div class="secondary-output" id="secondaryOutput">poojyam</div>
+          </div>
 
           <div class="toast" id="toast" role="status" aria-live="polite"></div>
         </div>
@@ -141,15 +143,15 @@
 
         <section class="tool-panel percentage-panel" id="percentagePanel" hidden aria-label="Percentage calculator">
           <div class="percentage-tool">
-            <label><span>What is</span><input id="percentRate" type="number" step="any" value="15" inputmode="decimal"><span>% of</span><input id="percentBase" type="number" step="any" value="200" inputmode="decimal"></label>
+            <div class="percentage-prompt"><span>What is</span><input id="percentRate" type="number" step="any" value="15" inputmode="decimal" aria-label="Percentage rate"><span>% of</span><input id="percentBase" type="number" step="any" value="200" inputmode="decimal" aria-label="Base value"></div>
             <output id="percentOfResult" class="tool-result" aria-live="polite"></output>
           </div>
           <div class="percentage-tool">
-            <label><input id="percentPart" type="number" step="any" value="30" inputmode="decimal"><span>is what % of</span><input id="percentWhole" type="number" step="any" value="200" inputmode="decimal"></label>
+            <div class="percentage-prompt"><input id="percentPart" type="number" step="any" value="30" inputmode="decimal" aria-label="Part value"><span>is what % of</span><input id="percentWhole" type="number" step="any" value="200" inputmode="decimal" aria-label="Total value"></div>
             <output id="percentRatioResult" class="tool-result" aria-live="polite"></output>
           </div>
           <div class="percentage-tool">
-            <label><span>Change from</span><input id="percentOld" type="number" step="any" value="100" inputmode="decimal"><span>to</span><input id="percentNew" type="number" step="any" value="125" inputmode="decimal"></label>
+            <div class="percentage-prompt"><span>Change from</span><input id="percentOld" type="number" step="any" value="100" inputmode="decimal" aria-label="Starting value"><span>to</span><input id="percentNew" type="number" step="any" value="125" inputmode="decimal" aria-label="Ending value"></div>
             <output id="percentChangeResult" class="tool-result" aria-live="polite"></output>
           </div>
         </section>
@@ -157,16 +159,16 @@
         <!-- Keypad -->
         <div class="keypad" role="group">
           <!-- Row 1: Utility -->
-          <button class="key key-util" type="button" data-action="clear" aria-label="AC">
+          <button class="key key-util" type="button" data-action="clear" aria-label="Clear">
             <span class="key-word">AC</span>
           </button>
-          <button class="key key-util" type="button" data-action="negate" aria-label="±">
+          <button class="key key-util" type="button" data-action="negate" aria-label="Negate">
             <span class="key-word">±</span>
           </button>
-          <button class="key key-util" type="button" data-action="percent" aria-label="%">
+          <button class="key key-util" type="button" data-action="percent" aria-label="Percent">
             <span class="key-word">%</span>
           </button>
-          <button class="key key-op" type="button" data-op="/" aria-label="÷">
+          <button class="key key-op" type="button" data-op="/" aria-label="Divide">
             <span class="key-op-sym">÷</span>
           </button>
 
@@ -175,21 +177,18 @@
             <span class="key-hint">7</span>
             <span class="key-native-hint" aria-hidden="true"></span>
             <span class="key-word">ஏழு</span>
-            <span class="key-sub">ezhu · ௭</span>
           </button>
           <button class="key key-num" type="button" data-digit="8" aria-label="8 எட்டு Ettu">
             <span class="key-hint">8</span>
             <span class="key-native-hint" aria-hidden="true"></span>
             <span class="key-word">எட்டு</span>
-            <span class="key-sub">ettu · ௮</span>
           </button>
           <button class="key key-num" type="button" data-digit="9" aria-label="9 ஒன்பது Onpathu">
             <span class="key-hint">9</span>
             <span class="key-native-hint" aria-hidden="true"></span>
             <span class="key-word">ஒன்பது</span>
-            <span class="key-sub">onpathu · ௯</span>
           </button>
-          <button class="key key-op" type="button" data-op="*" aria-label="×">
+          <button class="key key-op" type="button" data-op="*" aria-label="Multiply">
             <span class="key-op-sym">×</span>
           </button>
 
@@ -198,21 +197,18 @@
             <span class="key-hint">4</span>
             <span class="key-native-hint" aria-hidden="true"></span>
             <span class="key-word">நான்கு</span>
-            <span class="key-sub">naanku · ௪</span>
           </button>
           <button class="key key-num" type="button" data-digit="5" aria-label="5 ஐந்து Ainthu">
             <span class="key-hint">5</span>
             <span class="key-native-hint" aria-hidden="true"></span>
             <span class="key-word">ஐந்து</span>
-            <span class="key-sub">ainthu · ௫</span>
           </button>
           <button class="key key-num" type="button" data-digit="6" aria-label="6 ஆறு Aaru">
             <span class="key-hint">6</span>
             <span class="key-native-hint" aria-hidden="true"></span>
             <span class="key-word">ஆறு</span>
-            <span class="key-sub">aaru · ௬</span>
           </button>
-          <button class="key key-op" type="button" data-op="-" aria-label="−">
+          <button class="key key-op" type="button" data-op="-" aria-label="Subtract">
             <span class="key-op-sym">−</span>
           </button>
 
@@ -221,21 +217,18 @@
             <span class="key-hint">1</span>
             <span class="key-native-hint" aria-hidden="true"></span>
             <span class="key-word">ஒன்று</span>
-            <span class="key-sub">onru · ௧</span>
           </button>
           <button class="key key-num" type="button" data-digit="2" aria-label="2 இரண்டு Irandu">
             <span class="key-hint">2</span>
             <span class="key-native-hint" aria-hidden="true"></span>
             <span class="key-word">இரண்டு</span>
-            <span class="key-sub">irandu · ௨</span>
           </button>
           <button class="key key-num" type="button" data-digit="3" aria-label="3 மூன்று Moonru">
             <span class="key-hint">3</span>
             <span class="key-native-hint" aria-hidden="true"></span>
             <span class="key-word">மூன்று</span>
-            <span class="key-sub">moonru · ௩</span>
           </button>
-          <button class="key key-op" type="button" data-op="+" aria-label="+">
+          <button class="key key-op" type="button" data-op="+" aria-label="Add">
             <span class="key-op-sym">+</span>
           </button>
 
@@ -244,16 +237,15 @@
             <span class="key-hint">0</span>
             <span class="key-native-hint" aria-hidden="true"></span>
             <span class="key-word">பூஜ்யம்</span>
-            <span class="key-sub">poojyam · ௦</span>
           </button>
-          <button class="key key-num key-dot" type="button" data-action="decimal" aria-label=".">
+          <button class="key key-num key-dot" type="button" data-action="decimal" aria-label="Decimal point">
             <span class="key-hint">.</span>
             <span class="key-word">.</span>
           </button>
-          <button class="key key-util" type="button" data-action="backspace" aria-label="⌫">
+          <button class="key key-util" type="button" data-action="backspace" aria-label="Backspace">
             <span class="key-word">⌫</span>
           </button>
-          <button class="key key-eq" type="button" data-action="equals" aria-label="=">
+          <button class="key key-eq" type="button" data-action="equals" aria-label="Equals">
             <span class="key-op-sym">=</span>
           </button>
         </div>
@@ -315,7 +307,7 @@
       </p>
     </section>
 
-    <footer lang="en" style="text-align:center; padding:24px">
+    <footer class="app-footer" lang="en">
       <a href="about.html">About Us</a> |
       <a href="privacy-policy.html">Privacy Policy</a> |
       <a href="contact.html">Contact Us</a>

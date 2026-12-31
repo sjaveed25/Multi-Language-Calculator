@@ -39,6 +39,7 @@
   const secondaryOutput = document.getElementById('secondaryOutput');
   const toastEl = document.getElementById('toast');
   const historyList = document.getElementById('historyList');
+  const workspaceGrid = document.querySelector('.workspace-grid');
   const historyPanel = document.getElementById('historyPanel');
   const historyToggleBtn = document.getElementById('historyToggleBtn');
   const clearHistoryBtn = document.getElementById('clearHistoryBtn');
@@ -70,7 +71,11 @@
   let toastTimer = null;
   const localeConverters = new Map();
   let speechRequestId = 0;
+  let speechWorker = null;
+  const pendingSpeechRequests = new Map();
+  let languageRequestId = 0;
   let activeToolMode = 'basic';
+  let activeToolAnswer = null;
 
   const LANGUAGE_OPTIONS = [
     'am-ET', 'ar-SA', 'az-AZ', 'bn-BD', 'cs-CZ', 'da-DK', 'de-DE', 'el-GR',
@@ -129,27 +134,37 @@
     clearHistoryBtn.setAttribute('aria-label', text('clear'));
   }
 
+  function getSpeechWorker() {
+    if (speechWorker) return speechWorker;
+    const worker = new Worker(new URL('tts-worker.js', document.baseURI), { type: 'module' });
+    worker.addEventListener('message', ({ data }) => {
+      const pending = pendingSpeechRequests.get(data.id);
+      if (!pending) return;
+      pendingSpeechRequests.delete(data.id);
+      if (data.type === 'audio') {
+        pending.resolve(data.audio);
+      } else {
+        const error = new Error(data.message || data.code || 'Offline speech failed');
+        error.code = data.code;
+        pending.reject(error);
+      }
+    });
+    worker.addEventListener('error', (event) => {
+      const failure = new Error(event.message || 'Offline speech worker failed');
+      pendingSpeechRequests.forEach(({ reject }) => reject(failure));
+      pendingSpeechRequests.clear();
+      worker.terminate();
+      if (speechWorker === worker) speechWorker = null;
+    });
+    speechWorker = worker;
+    return worker;
+  }
+
   function synthesizeOfflineSpeech(locale, speechText) {
     return new Promise((resolve, reject) => {
-      const worker = new Worker(new URL('tts-worker.js', document.baseURI), { type: 'module' });
+      const worker = getSpeechWorker();
       const id = ++speechRequestId;
-      const cleanUp = () => worker.terminate();
-
-      worker.addEventListener('message', ({ data }) => {
-        if (data.id !== id) return;
-        cleanUp();
-        if (data.type === 'audio') {
-          resolve(data.audio);
-        } else {
-          const error = new Error(data.message || data.code || 'Offline speech failed');
-          error.code = data.code;
-          reject(error);
-        }
-      });
-      worker.addEventListener('error', (event) => {
-        cleanUp();
-        reject(new Error(event.message || 'Offline speech worker failed'));
-      }, { once: true });
+      pendingSpeechRequests.set(id, { resolve, reject });
       worker.postMessage({ type: 'synthesize', id, locale, text: speechText });
     });
   }
@@ -271,10 +286,11 @@
   }
 
   function nativeLocaleDigits(value) {
-    const number = Number(normalizeNumericString(value));
+    const normalized = normalizeNumericString(value);
+    const number = Number(normalized);
     if (!Number.isFinite(number)) return String(value);
     if (state.language.startsWith('ta')) {
-      return numberToTamilInfo(normalizeNumericString(value)).tamilDigits;
+      return numberToTamilInfo(normalized).tamilDigits.replace(/,/g, '');
     }
     try {
       const numberingSystem = getNativeNumberingSystem(state.language);
@@ -307,17 +323,17 @@
   }
 
   function numberToLocaleInfo(value) {
-    const tamilInfo = numberToTamilInfo(value);
-    if (resolveConverterLocale(state.language).startsWith('ta') || state.language.startsWith('ta-')) {
+    const converterLocale = resolveConverterLocale(state.language);
+    if (converterLocale.startsWith('ta') || state.language.startsWith('ta-')) {
+      const tamilInfo = numberToTamilInfo(value);
       return {
         words: tamilInfo.tamilWords,
         formatted: formatLocaleNumber(value, true),
         nativeDigits: nativeLocaleDigits(value),
-        localizedFormatted: nativeLocaleFormatted(value)
+        localizedFormatted: tamilInfo.tamilDigits
       };
     }
 
-    const converterLocale = resolveConverterLocale(state.language);
     const converter = localeConverters.get(converterLocale);
     let words = formatLocaleNumber(value, false);
     if (converter) {
@@ -352,6 +368,7 @@
   }
 
   async function setLanguage(locale) {
+    const requestToken = ++languageRequestId;
     state.language = locale;
     resetState();
     document.documentElement.lang = locale;
@@ -361,6 +378,7 @@
     render();
     resetToolInputs();
     await loadLanguageConverter(locale);
+    if (requestToken !== languageRequestId) return;
     if (state.errorKey) state.errorMessage = text(state.errorKey);
     if (activeToolMode === 'units' || activeToolMode === 'percent') {
       resetToolInputs();
@@ -374,7 +392,14 @@
     try {
       const raw = localStorage.getItem(STORAGE_KEYS.history);
       const parsed = raw ? JSON.parse(raw) : [];
-      return Array.isArray(parsed) ? parsed.slice(0, 30) : [];
+      if (!Array.isArray(parsed)) return [];
+      return parsed
+        .filter((entry) => entry
+          && typeof entry === 'object'
+          && Array.isArray(entry.tokens)
+          && entry.tokens.every((token) => typeof token === 'string' || typeof token === 'number')
+          && (typeof entry.result === 'string' || typeof entry.result === 'number'))
+        .slice(0, 30);
     } catch {
       return [];
     }
@@ -427,6 +452,14 @@
 
     if (!Number.isFinite(result)) {
       return { errorKey: 'overflow' };
+    }
+
+    // Preserve exact integer precision for safe +, -, * results
+    if ((op === '+' || op === '-' || op === '*')
+      && Number.isSafeInteger(a)
+      && Number.isSafeInteger(b)
+      && Number.isSafeInteger(result)) {
+      return { value: String(Object.is(result, -0) ? 0 : result) };
     }
 
     // Round cleanly to 12 significant decimal places to remove binary float noise
@@ -579,6 +612,10 @@
       : val / 100;
     const cleaned = Number.parseFloat(result.toPrecision(12));
     state.current = String(Object.is(cleaned, -0) ? 0 : cleaned);
+    if (state.justEvaluated && !state.operator) {
+      state.expressionTokens = [];
+      state.justEvaluated = false;
+    }
     state.waitingForOperand = false;
     render();
   }
@@ -590,6 +627,10 @@
       state.current = state.current.slice(1);
     } else {
       state.current = `-${state.current}`;
+    }
+    if (state.justEvaluated && !state.operator) {
+      state.expressionTokens = [];
+      state.justEvaluated = false;
     }
     render();
   }
@@ -620,6 +661,7 @@
     state.errorMessage = null;
     state.errorKey = null;
     state.expressionTokens = [];
+    activeToolAnswer = null;
   }
 
   function setError(errorKey) {
@@ -652,6 +694,7 @@
   }
 
   function render() {
+    activeToolAnswer = null;
     updateNumberKeys();
 
     // Active operator highlight
@@ -726,6 +769,7 @@
   }
 
   function renderToolAnswer(expression, result, detail = '') {
+    activeToolAnswer = { expression, result, detail, mode: activeToolMode };
     expressionLine.textContent = '';
     const expressionSpan = document.createElement('span');
     expressionSpan.className = 'expression-western';
@@ -757,15 +801,20 @@
     numberGuide.hidden = !hasDistinctLocalizedDigits;
 
     if (state.history.length === 0) {
-      historyList.innerHTML = `
-        <div class="history-empty">
-          <span class="empty-ta">${text('empty')}</span>
-          <span class="empty-en">${text('emptyHint')}</span>
-        </div>`;
+      const emptyDiv = document.createElement('div');
+      emptyDiv.className = 'history-empty';
+      const emptyTitle = document.createElement('span');
+      emptyTitle.className = 'empty-ta';
+      emptyTitle.textContent = text('empty');
+      const emptyHint = document.createElement('span');
+      emptyHint.className = 'empty-en';
+      emptyHint.textContent = text('emptyHint');
+      emptyDiv.append(emptyTitle, emptyHint);
+      historyList.replaceChildren(emptyDiv);
       return;
     }
 
-    historyList.innerHTML = '';
+    historyList.replaceChildren();
     state.history.forEach((entry) => {
       const btn = document.createElement('button');
       btn.type = 'button';
@@ -821,7 +870,7 @@
   const UNIT_DEFINITIONS = {
     length: {
       nm: 1e-9, 'µm': 1e-6, mm: 0.001, cm: 0.01, m: 1, km: 1000,
-      in: 0.0254, ft: 0.3048, yd: 0.9144, mi: 1609.344, 'nmi (nautical mile)': 1852
+      in: 0.0254, ft: 0.3048, yd: 0.9144, mi: 1609.344, nmi: 1852
     },
     mass: {
       'µg': 1e-6, mg: 0.001, g: 1, kg: 1000, tonne: 1000000,
@@ -841,11 +890,11 @@
     },
     time: {
       ns: 1e-9, 'µs': 1e-6, ms: 0.001, s: 1, min: 60, h: 3600,
-      day: 86400, week: 604800, 'year (365.25 days)': 31557600
+      day: 86400, week: 604800, yr: 31557600
     },
     speed: {
-      'cm/s': 0.01, 'm/s': 1, 'km/h': 1 / 3.6, mph: 1 / 2.2369362921,
-      'ft/s': 0.3048, knot: 1 / 1.9438444924
+      'cm/s': 0.01, 'm/s': 1, 'km/h': 1 / 3.6, mph: 0.44704,
+      'ft/s': 0.3048, knot: 1852 / 3600
     },
     frequency: { Hz: 1, kHz: 1000, MHz: 1e6, GHz: 1e9 },
     pressure: {
@@ -863,6 +912,8 @@
     }
   };
   const UNIT_DISPLAY_NAMES = {
+    nmi: 'nmi (nautical mile)',
+    yr: 'year (365.25 days)',
     hectare: 'Hectares (ha)',
     are: 'Ares (a)',
     cent: 'Cents (1/100 acre)'
@@ -873,7 +924,7 @@
     return String(Number.parseFloat(value.toPrecision(12)));
   }
 
-  function populateUnitOptions() {
+  function populateUnitOptions(shouldUpdate = true) {
     const category = unitCategory.value;
     const units = category === 'temperature'
       ? ['°C', '°F', 'K']
@@ -891,7 +942,7 @@
     });
     unitFrom.value = units.includes(previousFrom) ? previousFrom : units[0];
     unitTo.value = units.includes(previousTo) ? previousTo : units[Math.min(1, units.length - 1)];
-    updateUnitResult();
+    if (shouldUpdate) updateUnitResult();
   }
 
   function convertTemperature(value, from, to) {
@@ -945,15 +996,28 @@
     if (activeToolMode !== 'percent') return;
 
     const changedInput = event && event.target ? event.target.id : '';
-    let expression = `${read('percentRate')}% of ${read('percentBase')} =`;
+    const rate = read('percentRate');
+    const base = read('percentBase');
+    const part = read('percentPart');
+    const whole = read('percentWhole');
+    const oldVal = read('percentOld');
+    const newVal = read('percentNew');
+
+    let expression = Number.isFinite(rate) && Number.isFinite(base)
+      ? `${rate}% of ${base} =`
+      : 'Percentage calculation';
     let result = preciseNumber(resultOf);
     let detail = '';
     if (changedInput === 'percentPart' || changedInput === 'percentWhole') {
-      expression = `${read('percentPart')} is what % of ${read('percentWhole')} =`;
+      expression = Number.isFinite(part) && Number.isFinite(whole)
+        ? `${part} is what % of ${whole} =`
+        : 'Percentage ratio';
       result = preciseNumber(ratio);
       detail = result === null ? '' : '%';
     } else if (changedInput === 'percentOld' || changedInput === 'percentNew') {
-      expression = `Change from ${read('percentOld')} to ${read('percentNew')} =`;
+      expression = Number.isFinite(oldVal) && Number.isFinite(newVal)
+        ? `Change from ${oldVal} to ${newVal} =`
+        : 'Percentage change';
       result = preciseNumber(change);
       detail = result === null ? '' : '%';
     }
@@ -1023,7 +1087,7 @@
   function resetToolInputs() {
     unitCategory.value = 'length';
     unitValue.value = '1';
-    populateUnitOptions();
+    populateUnitOptions(false);
     unitFrom.value = 'm';
     unitTo.value = 'km';
     updateUnitResult();
@@ -1071,8 +1135,15 @@
 
   function syncHistoryPanelWithViewport() {
     const isMobile = mobileHistoryLayout.matches;
-    historyPanel.classList.toggle('is-open', isMobile);
-    historyToggleBtn.setAttribute('aria-expanded', 'true');
+    if (isMobile) {
+      workspaceGrid.classList.remove('history-collapsed');
+      historyPanel.classList.toggle('is-open', true);
+      historyToggleBtn.setAttribute('aria-expanded', 'true');
+    } else {
+      historyPanel.classList.remove('is-open');
+      const isExpanded = !workspaceGrid.classList.contains('history-collapsed');
+      historyToggleBtn.setAttribute('aria-expanded', String(isExpanded));
+    }
   }
 
   function pulseKey(selector) {
@@ -1108,7 +1179,7 @@
     const button = event.target.closest('[data-scientific]');
     if (button) applyScientificFunction(button.dataset.scientific);
   });
-  unitCategory.addEventListener('change', populateUnitOptions);
+  unitCategory.addEventListener('change', () => populateUnitOptions(true));
   [unitValue, unitFrom, unitTo].forEach((element) => {
     element.addEventListener('input', updateUnitResult);
     element.addEventListener('change', updateUnitResult);
@@ -1128,9 +1199,13 @@
   });
 
   historyToggleBtn.addEventListener('click', () => {
-    if (!mobileHistoryLayout.matches) return;
-    const isOpen = historyPanel.classList.toggle('is-open');
-    historyToggleBtn.setAttribute('aria-expanded', String(isOpen));
+    if (mobileHistoryLayout.matches) {
+      const isOpen = historyPanel.classList.toggle('is-open');
+      historyToggleBtn.setAttribute('aria-expanded', String(isOpen));
+      return;
+    }
+    const isCollapsed = workspaceGrid.classList.toggle('history-collapsed');
+    historyToggleBtn.setAttribute('aria-expanded', String(!isCollapsed));
   });
 
   clearHistoryBtn.addEventListener('click', () => {
@@ -1140,15 +1215,67 @@
     showToast(text('historyCleared'));
   });
 
-  copyBtn.addEventListener('click', async () => {
-    const info = numberToLocaleInfo(state.current);
-    const copyText = state.errorMessage
-      ? text(state.errorKey)
-      : `${info.words} — ${info.localizedFormatted}`;
+  function copyFallback(value) {
+    const textarea = document.createElement('textarea');
+    textarea.value = value;
+    textarea.setAttribute('readonly', '');
+    textarea.style.position = 'fixed';
+    textarea.style.opacity = '0';
+    document.body.appendChild(textarea);
+    textarea.select();
     try {
-      await navigator.clipboard.writeText(copyText);
+      return document.execCommand('copy');
+    } finally {
+      textarea.remove();
+    }
+  }
+
+  function capitalizeFirst(value, locale) {
+    if (!value) return value;
+    const [first, ...rest] = Array.from(String(value));
+    if (!first) return value;
+    try {
+      return first.toLocaleUpperCase(locale) + rest.join('');
+    } catch {
+      return first.toUpperCase() + rest.join('');
+    }
+  }
+
+  function getActiveOutputText(forSpeech = false) {
+    if (state.errorMessage) return state.errorMessage;
+    if (activeToolAnswer && (activeToolMode === 'units' || activeToolMode === 'percent')) {
+      const suffix = activeToolAnswer.detail ? ` ${activeToolAnswer.detail}` : '';
+      return forSpeech
+        ? `${activeToolAnswer.result}${suffix}`
+        : `${activeToolAnswer.expression} ${activeToolAnswer.result}${suffix}`.trim();
+    }
+    const info = numberToLocaleInfo(state.current);
+    if (activeToolAnswer && activeToolMode === 'scientific') {
+      return forSpeech ? activeToolAnswer.result : `${activeToolAnswer.expression} ${activeToolAnswer.result}`.trim();
+    }
+    return forSpeech
+      ? info.words
+      : `${capitalizeFirst(info.words, state.language)} — ${info.localizedFormatted}`;
+  }
+
+  copyBtn.addEventListener('click', async () => {
+    const copyText = getActiveOutputText(false);
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(copyText);
+      } else if (!copyFallback(copyText)) {
+        throw new Error('Clipboard API unavailable');
+      }
       showToast(text('copied'));
     } catch {
+      try {
+        if (copyFallback(copyText)) {
+          showToast(text('copied'));
+          return;
+        }
+      } catch {
+        // Fall through to failure toast
+      }
       showToast(text('copyFail'));
     }
   });
@@ -1156,12 +1283,8 @@
   speakBtn.addEventListener('click', async () => {
     if (speakBtn.disabled) return;
     speakBtn.disabled = true;
-    if ('speechSynthesis' in window) {
-      window.speechSynthesis.cancel();
-    }
     let audioContext = null;
-    const info = numberToLocaleInfo(state.current);
-    const speechText = state.errorMessage ? state.errorMessage : info.words;
+    const speechText = getActiveOutputText(true);
 
     try {
       const AudioContextConstructor = window.AudioContext || window.webkitAudioContext;

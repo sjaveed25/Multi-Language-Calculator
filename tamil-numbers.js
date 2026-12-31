@@ -293,7 +293,7 @@
     if (/e/i.test(str)) {
       const n = Number(str);
       if (!Number.isFinite(n)) return String(n);
-      str = n.toLocaleString('fullwide', { useGrouping: false, maximumFractionDigits: 12 });
+      str = n.toLocaleString('en-US', { useGrouping: false, maximumFractionDigits: 12 });
       // Fallback if locale doesn't handle
       if (/e/i.test(str)) return n.toFixed(10).replace(/\.?0+$/, '');
     }
@@ -383,12 +383,14 @@
       wordsEn += ` pulli ${fracEn}`;
     }
 
-    if (isNeg && (intPartClean !== '0' || (fracPart && /[1-9]/.test(fracPart)))) {
+    const isNonZero = intPartClean !== '0' || Boolean(fracPart && /[1-9]/.test(fracPart));
+    if (isNeg && isNonZero) {
       wordsTa = `மறை ${wordsTa}`;
       wordsEn = `marai ${wordsEn}`;
     }
 
-    const arabicFormatted = formatIndianGrouping(raw);
+    const displayRaw = isNeg && !isNonZero ? unsigned : raw;
+    const arabicFormatted = formatIndianGrouping(displayRaw);
     const tamilDigits = toTamilDigits(arabicFormatted);
 
     return {
@@ -426,6 +428,7 @@
   function formatExpression(tokens, mode) {
     if (!tokens || tokens.length === 0) return '';
     return tokens.map((tok) => {
+      if (tok === '^') return '^';
       if (tok in OP_SYMBOLS) {
         if (mode === 'tamil') return OP_WORDS_TA[tok];
         if (mode === 'tanglish') return OP_WORDS_EN[tok];

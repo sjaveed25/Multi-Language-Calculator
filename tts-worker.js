@@ -24,6 +24,30 @@ function resolveVoice(locale) {
   return `${voice}+f2`;
 }
 
+let cachedEngineFactoryPromise = null;
+let cachedWasmBinaryPromise = null;
+
+function loadESpeakAssets() {
+  if (!cachedEngineFactoryPromise) {
+    cachedEngineFactoryPromise = import('./vendor/espeak-ng/espeak-ng.js')
+      .then((module) => module.default);
+  }
+  if (!cachedWasmBinaryPromise) {
+    cachedWasmBinaryPromise = fetch('./vendor/espeak-ng/espeak-ng.wasm')
+      .then((response) => {
+        if (!response.ok) {
+          throw new Error(`Could not load the offline speech engine (${response.status})`);
+        }
+        return response.arrayBuffer();
+      })
+      .catch((error) => {
+        cachedWasmBinaryPromise = null;
+        throw error;
+      });
+  }
+  return Promise.all([cachedEngineFactoryPromise, cachedWasmBinaryPromise]);
+}
+
 self.addEventListener('message', async ({ data }) => {
   const voice = resolveVoice(data.locale);
   if (data.type === 'check') {
@@ -36,13 +60,9 @@ self.addEventListener('message', async ({ data }) => {
   }
 
   try {
-    const [{ default: ESpeakNg }, wasmResponse] = await Promise.all([
-      import('./vendor/espeak-ng/espeak-ng.js'),
-      fetch('./vendor/espeak-ng/espeak-ng.wasm')
-    ]);
-    if (!wasmResponse.ok) throw new Error(`Could not load the offline speech engine (${wasmResponse.status})`);
+    const [ESpeakNg, wasmBinary] = await loadESpeakAssets();
     const engine = await ESpeakNg({
-      wasmBinary: await wasmResponse.arrayBuffer(),
+      wasmBinary: wasmBinary.slice(0),
       arguments: ['-w', 'speech.wav', '-v', voice, data.text]
     });
     const wav = engine.FS.readFile('speech.wav');
