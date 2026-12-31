@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://sjaveed25.github.io/Multi-language-Calculator/sitemap.xml
+Sitemap: https://sjaveed25.github.io/Multi-Language-Calculator/sitemap.xml
