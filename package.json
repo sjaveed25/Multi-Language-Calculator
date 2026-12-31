@@ -1,0 +1,17 @@
+{
+  "name": "tamil-calculator",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Tamil Word & Numeral Calculator (தமிழ் கணிப்பான்)",
+  "scripts": {
+    "test:headed": "node tests/tamil-calculator.headed.js",
+    "test:focused": "node tests/tamil-calculator-focused.headed.js"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.66.1"
+  },
+  "dependencies": {
+    "espeak-ng": "^1.0.2",
+    "n2words": "^6.5.0"
+  }
+}

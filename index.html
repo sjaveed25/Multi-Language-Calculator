@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="ta" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Free Multi-Language Calculator | Scientific &amp; Unit Converter</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23b84226'/%3E%3Crect x='17' y='10' width='30' height='44' rx='5' fill='none' stroke='%23fffaf3' stroke-width='4'/%3E%3Crect x='22' y='16' width='20' height='9' rx='1' fill='%23fffaf3'/%3E%3Ccircle cx='24' cy='33' r='2.5' fill='%23fffaf3'/%3E%3Ccircle cx='32' cy='33' r='2.5' fill='%23fffaf3'/%3E%3Ccircle cx='40' cy='33' r='2.5' fill='%23fffaf3'/%3E%3Ccircle cx='24' cy='42' r='2.5' fill='%23fffaf3'/%3E%3Ccircle cx='32' cy='42' r='2.5' fill='%23fffaf3'/%3E%3Ccircle cx='40' cy='42' r='2.5' fill='%23fffaf3'/%3E%3C/svg%3E">
+  <meta name="description"
+    content="Use our free multilingual online calculator with scientific calculations, percentage calculator, unit converter and localized number words. Simple, fast and mobile-friendly.">
+  <meta name="robots" content="index, follow">
+  <link rel="canonical" href="https://sjaveed25.github.io/Multi-language-Calculator/">
+  <meta name="google-site-verification" content="FnSmVV8o6xyymtt5iiwN6IyYb1W0OtKQRXYEjHemsRE">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="page-bg" aria-hidden="true"></div>
+
+  <main class="app-shell">
+    <header class="app-header">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="4" y="2.5" width="16" height="19" rx="2.5"></rect>
+            <rect x="7" y="5.5" width="10" height="4" rx="0.8"></rect>
+            <path d="M8 13h.01M12 13h.01M16 13h.01M8 17h.01M12 17h.01M16 17h.01"></path>
+          </svg>
+        </div>
+        <div class="brand-copy">
+          <h1 id="brandTitle" dir="ltr">Multi - Language Calculator</h1>
+          <div class="brand-subtitle" id="localizedBrandName" hidden></div>
+        </div>
+      </div>
+
+      <div class="header-actions">
+          <label class="language-picker" id="languageLabel" title="Language">
+            <span id="languageLabelText">Language</span>
+            <select id="languageSelect" aria-label="Answer language"></select>
+          </label>
+        <button id="toggleHintsBtn" class="icon-pill" type="button" title="Toggle digit hints" aria-label="Toggle digit hints" aria-pressed="true">
+          <span class="pill-dot"></span>
+          <span>123</span>
+        </button>
+        <button id="historyToggleBtn" class="icon-btn" type="button" title="Toggle history" aria-label="Toggle history" aria-expanded="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path>
+            <path d="M3 3v5h5"></path>
+            <path d="M12 7v5l3 2"></path>
+          </svg>
+        </button>
+        <button id="themeToggleBtn" class="icon-btn" type="button" title="Toggle theme" aria-label="Toggle theme">
+          <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4"></circle>
+            <path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32 1.41-1.41"></path>
+          </svg>
+          <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3a7 7 0 0 0 9.79 9.79Z"></path>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <div class="workspace-grid">
+      <section class="calculator-card">
+        <!-- Display Screen -->
+        <div class="display" id="displayArea" aria-live="polite">
+          <div class="display-top-row">
+            <div class="expression-line" id="expressionLine"></div>
+            <div class="display-tools">
+              <button id="speakBtn" class="mini-btn" type="button" title="Speak result" aria-label="Speak result">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                  <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+                  <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+                </svg>
+              </button>
+              <button id="copyBtn" class="mini-btn" type="button" title="Copy result" aria-label="Copy result">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                  <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="primary-output" id="primaryOutput">பூஜ்யம்</div>
+          <div class="secondary-output" id="secondaryOutput">poojyam</div>
+
+          <div class="toast" id="toast" role="status" aria-live="polite"></div>
+        </div>
+
+        <nav class="tool-tabs" aria-label="Calculator tools">
+          <button type="button" class="tool-tab is-active" data-tool="basic" aria-pressed="true">Basic</button>
+          <button type="button" class="tool-tab" data-tool="scientific" aria-pressed="false">Scientific</button>
+          <button type="button" class="tool-tab" data-tool="units" aria-pressed="false">Unit converter</button>
+          <button type="button" class="tool-tab" data-tool="percent" aria-pressed="false">Percentage</button>
+        </nav>
+
+        <div class="scientific-keys" id="scientificKeys" hidden aria-label="Scientific functions">
+          <button type="button" data-scientific="sin">sin</button>
+          <button type="button" data-scientific="cos">cos</button>
+          <button type="button" data-scientific="tan">tan</button>
+          <button type="button" data-scientific="sqrt">√x</button>
+          <button type="button" data-scientific="square">x²</button>
+          <button type="button" data-scientific="power">xʸ</button>
+          <button type="button" data-scientific="log">log</button>
+          <button type="button" data-scientific="ln">ln</button>
+          <button type="button" data-scientific="reciprocal">1/x</button>
+          <button type="button" data-scientific="pi">π</button>
+          <button type="button" data-scientific="e">e</button>
+          <button type="button" data-scientific="factorial">n!</button>
+        </div>
+
+        <section class="tool-panel" id="unitPanel" hidden aria-label="Unit converter">
+          <label>Category
+            <select id="unitCategory">
+              <option value="length">Length</option>
+              <option value="mass">Mass</option>
+              <option value="temperature">Temperature</option>
+              <option value="volume">Volume</option>
+              <option value="area">Area</option>
+              <option value="time">Time</option>
+              <option value="speed">Speed</option>
+              <option value="frequency">Frequency</option>
+              <option value="pressure">Pressure</option>
+              <option value="energy">Energy</option>
+              <option value="power">Power</option>
+              <option value="data">Digital storage</option>
+            </select>
+          </label>
+          <label>Value
+            <input id="unitValue" type="number" step="any" value="1" inputmode="decimal">
+          </label>
+          <label>From
+            <select id="unitFrom"></select>
+          </label>
+          <label>To
+            <select id="unitTo"></select>
+          </label>
+          <output id="unitResult" class="tool-result" aria-live="polite"></output>
+        </section>
+
+        <section class="tool-panel percentage-panel" id="percentagePanel" hidden aria-label="Percentage calculator">
+          <div class="percentage-tool">
+            <label><span>What is</span><input id="percentRate" type="number" step="any" value="15" inputmode="decimal"><span>% of</span><input id="percentBase" type="number" step="any" value="200" inputmode="decimal"></label>
+            <output id="percentOfResult" class="tool-result" aria-live="polite"></output>
+          </div>
+          <div class="percentage-tool">
+            <label><input id="percentPart" type="number" step="any" value="30" inputmode="decimal"><span>is what % of</span><input id="percentWhole" type="number" step="any" value="200" inputmode="decimal"></label>
+            <output id="percentRatioResult" class="tool-result" aria-live="polite"></output>
+          </div>
+          <div class="percentage-tool">
+            <label><span>Change from</span><input id="percentOld" type="number" step="any" value="100" inputmode="decimal"><span>to</span><input id="percentNew" type="number" step="any" value="125" inputmode="decimal"></label>
+            <output id="percentChangeResult" class="tool-result" aria-live="polite"></output>
+          </div>
+        </section>
+
+        <!-- Keypad -->
+        <div class="keypad" role="group">
+          <!-- Row 1: Utility -->
+          <button class="key key-util" type="button" data-action="clear" aria-label="AC">
+            <span class="key-word">AC</span>
+          </button>
+          <button class="key key-util" type="button" data-action="negate" aria-label="±">
+            <span class="key-word">±</span>
+          </button>
+          <button class="key key-util" type="button" data-action="percent" aria-label="%">
+            <span class="key-word">%</span>
+          </button>
+          <button class="key key-op" type="button" data-op="/" aria-label="÷">
+            <span class="key-op-sym">÷</span>
+          </button>
+
+          <!-- Row 2: 7 8 9 * -->
+          <button class="key key-num" type="button" data-digit="7" aria-label="7 ஏழு Ezhu">
+            <span class="key-hint">7</span>
+            <span class="key-native-hint" aria-hidden="true"></span>
+            <span class="key-word">ஏழு</span>
+            <span class="key-sub">ezhu · ௭</span>
+          </button>
+          <button class="key key-num" type="button" data-digit="8" aria-label="8 எட்டு Ettu">
+            <span class="key-hint">8</span>
+            <span class="key-native-hint" aria-hidden="true"></span>
+            <span class="key-word">எட்டு</span>
+            <span class="key-sub">ettu · ௮</span>
+          </button>
+          <button class="key key-num" type="button" data-digit="9" aria-label="9 ஒன்பது Onpathu">
+            <span class="key-hint">9</span>
+            <span class="key-native-hint" aria-hidden="true"></span>
+            <span class="key-word">ஒன்பது</span>
+            <span class="key-sub">onpathu · ௯</span>
+          </button>
+          <button class="key key-op" type="button" data-op="*" aria-label="×">
+            <span class="key-op-sym">×</span>
+          </button>
+
+          <!-- Row 3: 4 5 6 - -->
+          <button class="key key-num" type="button" data-digit="4" aria-label="4 நான்கு Naanku">
+            <span class="key-hint">4</span>
+            <span class="key-native-hint" aria-hidden="true"></span>
+            <span class="key-word">நான்கு</span>
+            <span class="key-sub">naanku · ௪</span>
+          </button>
+          <button class="key key-num" type="button" data-digit="5" aria-label="5 ஐந்து Ainthu">
+            <span class="key-hint">5</span>
+            <span class="key-native-hint" aria-hidden="true"></span>
+            <span class="key-word">ஐந்து</span>
+            <span class="key-sub">ainthu · ௫</span>
+          </button>
+          <button class="key key-num" type="button" data-digit="6" aria-label="6 ஆறு Aaru">
+            <span class="key-hint">6</span>
+            <span class="key-native-hint" aria-hidden="true"></span>
+            <span class="key-word">ஆறு</span>
+            <span class="key-sub">aaru · ௬</span>
+          </button>
+          <button class="key key-op" type="button" data-op="-" aria-label="−">
+            <span class="key-op-sym">−</span>
+          </button>
+
+          <!-- Row 4: 1 2 3 + -->
+          <button class="key key-num" type="button" data-digit="1" aria-label="1 ஒன்று Onru">
+            <span class="key-hint">1</span>
+            <span class="key-native-hint" aria-hidden="true"></span>
+            <span class="key-word">ஒன்று</span>
+            <span class="key-sub">onru · ௧</span>
+          </button>
+          <button class="key key-num" type="button" data-digit="2" aria-label="2 இரண்டு Irandu">
+            <span class="key-hint">2</span>
+            <span class="key-native-hint" aria-hidden="true"></span>
+            <span class="key-word">இரண்டு</span>
+            <span class="key-sub">irandu · ௨</span>
+          </button>
+          <button class="key key-num" type="button" data-digit="3" aria-label="3 மூன்று Moonru">
+            <span class="key-hint">3</span>
+            <span class="key-native-hint" aria-hidden="true"></span>
+            <span class="key-word">மூன்று</span>
+            <span class="key-sub">moonru · ௩</span>
+          </button>
+          <button class="key key-op" type="button" data-op="+" aria-label="+">
+            <span class="key-op-sym">+</span>
+          </button>
+
+          <!-- Row 5: 0 . Backspace = -->
+          <button class="key key-num" type="button" data-digit="0" aria-label="0 பூஜ்யம் Poojyam">
+            <span class="key-hint">0</span>
+            <span class="key-native-hint" aria-hidden="true"></span>
+            <span class="key-word">பூஜ்யம்</span>
+            <span class="key-sub">poojyam · ௦</span>
+          </button>
+          <button class="key key-num key-dot" type="button" data-action="decimal" aria-label=".">
+            <span class="key-hint">.</span>
+            <span class="key-word">.</span>
+          </button>
+          <button class="key key-util" type="button" data-action="backspace" aria-label="⌫">
+            <span class="key-word">⌫</span>
+          </button>
+          <button class="key key-eq" type="button" data-action="equals" aria-label="=">
+            <span class="key-op-sym">=</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- History Panel -->
+      <aside class="history-panel" id="historyPanel" aria-label="Calculation history">
+        <div class="history-header">
+          <div>
+            <h2 id="historyTitle">History</h2>
+          </div>
+          <button id="clearHistoryBtn" class="text-btn" type="button">Clear</button>
+        </div>
+        <div class="history-list" id="historyList">
+          <div class="history-empty">
+            <span class="empty-ta">No calculations yet</span>
+            <span class="empty-en">Calculations will appear here</span>
+          </div>
+        </div>
+        <section class="number-guide" id="numberGuide" aria-labelledby="numberGuideTitle">
+          <h3 id="numberGuideTitle">0–9</h3>
+          <div class="number-guide-grid" id="numberGuideGrid"></div>
+        </section>
+      </aside>
+    </div>
+
+    <section class="seo-content" lang="en">
+      <h2>Free Online Multilingual Calculator</h2>
+      <p>
+        Welcome to our free multilingual calculator.
+        Perform basic arithmetic calculations, scientific
+        calculations, percentage calculations and unit
+        conversions in one place.
+      </p>
+
+      <h2>Scientific Calculator</h2>
+      <p>
+        Perform scientific calculations using functions
+        such as square root, powers, sine, cosine, tangent,
+        logarithms and factorials.
+      </p>
+
+      <h2>Percentage Calculator</h2>
+      <p>
+        Calculate percentages, percentage differences
+        and percentage increases or decreases easily.
+      </p>
+
+      <h2>Unit Converter</h2>
+      <p>
+        Convert length, mass, temperature, volume, area,
+        time, speed, energy and other measurement units.
+      </p>
+
+      <h2>Multilingual Number Support</h2>
+      <p>
+        Explore numbers in different languages with
+        localized number words and number representations.
+      </p>
+    </section>
+
+    <footer lang="en" style="text-align:center; padding:24px">
+      <a href="about.html">About Us</a> |
+      <a href="privacy-policy.html">Privacy Policy</a> |
+      <a href="contact.html">Contact Us</a>
+    </footer>
+
+  </main>
+
+  <script src="tamil-numbers.js"></script>
+  <script src="ui-translations.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
