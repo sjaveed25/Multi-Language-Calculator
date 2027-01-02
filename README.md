@@ -90,4 +90,4 @@ See [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) for full attribution deta
 
 ## Contact
 
-Questions, bug reports, or language suggestions? Reach out via [`contact.html`](contact.html) or email [sjaveed25@gmail.com](mailto:sjaveed25@gmail.com).
+Questions, bug reports, or language suggestions? Reach out via [`contact.html`](contact.html) or email [javeed.sardhar@gmail.com](mailto:javeed.sardhar@gmail.com).

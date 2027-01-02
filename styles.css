@@ -92,12 +92,17 @@ body {
 }
 
 .app-shell {
-  max-width: 960px;
+  width: 100%;
+  max-width: min(1160px, 100%);
   margin: 0 auto;
-  padding: 16px 20px 20px;
+  padding:
+    clamp(12px, 2vw, 24px)
+    max(12px, env(safe-area-inset-right), clamp(12px, 2.5vw, 28px))
+    max(20px, env(safe-area-inset-bottom), clamp(20px, 3vw, 32px))
+    max(12px, env(safe-area-inset-left), clamp(12px, 2.5vw, 28px));
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: clamp(12px, 1.8vw, 18px);
 }
 
 /* Header */
@@ -257,18 +262,22 @@ body {
 
 /* Main Grid */
 .workspace-grid {
+  width: 100%;
+  min-width: 0;
   display: grid;
-  grid-template-columns: minmax(0, 1.35fr) minmax(260px, 0.85fr);
-  gap: 20px;
+  grid-template-columns: minmax(0, 1.4fr) minmax(270px, 0.85fr);
+  gap: clamp(14px, 2vw, 22px);
   align-items: start;
 }
 
 /* Calculator Card */
 .calculator-card {
+  width: 100%;
+  min-width: 0;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-xl);
-  padding: 15px;
+  padding: clamp(12px, 1.8vw, 18px);
   box-shadow: var(--card-shadow);
   display: flex;
   flex-direction: column;
@@ -738,10 +747,12 @@ body.hide-hints .key-native-hint {
 
 /* History Panel */
 .history-panel {
+  width: 100%;
+  min-width: 0;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-xl);
-  padding: 18px;
+  padding: clamp(14px, 1.8vw, 20px);
   box-shadow: var(--card-shadow);
   display: flex;
   flex-direction: column;
@@ -955,33 +966,74 @@ body.hide-hints .key-native-hint {
   }
 }
 
-@media (max-width: 480px) {
+@media (min-width: 1200px) {
+  .workspace-grid {
+    grid-template-columns: minmax(0, 1.48fr) minmax(300px, 0.85fr);
+  }
+
+  .display {
+    min-height: 162px;
+    padding: 16px 20px 14px;
+  }
+
+  .key {
+    min-height: 66px;
+  }
+
+  .key-word {
+    font-size: 16.5px;
+  }
+
+  .history-list {
+    max-height: 360px;
+  }
+}
+
+@media (min-width: 821px) and (max-height: 760px) {
   .app-shell {
-    padding: 14px 12px 24px;
-    gap: 14px;
-  }
-
-  .app-header {
-    flex-wrap: wrap;
+    padding-top: 10px;
+    padding-bottom: 16px;
     gap: 10px;
   }
 
-  .brand {
-    flex: 1 1 100%;
-    min-width: 0;
-    gap: 10px;
+  .display {
+    min-height: 126px;
+    padding: 10px 14px;
   }
 
-  .header-actions {
-    width: 100%;
-    min-width: 0;
-    justify-content: space-between;
-    gap: 6px;
+  .key {
+    min-height: 54px;
+    padding: 10px 6px 6px;
   }
 
   .calculator-card {
-    padding: 14px;
-    border-radius: 22px;
+    padding: 12px;
+    gap: 10px;
+  }
+}
+
+@media (max-width: 480px) {
+  .app-shell {
+    gap: 12px;
+  }
+
+  .header-actions {
+    justify-content: space-between;
+  }
+
+  .calculator-card {
+    padding: 12px;
+    border-radius: 20px;
+    gap: 10px;
+  }
+
+  .display {
+    min-height: 128px;
+    padding: 11px 12px 10px;
+  }
+
+  .brand {
+    gap: 10px;
   }
 
   .brand-mark {
@@ -1014,18 +1066,22 @@ body.hide-hints .key-native-hint {
     max-width: none;
   }
 
+  .scientific-keys {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
   .keypad {
-    gap: 7px;
+    gap: 6px;
   }
 
   .key {
-    min-height: 64px;
-    padding: 10px 3px 7px;
+    min-height: 58px;
+    padding: 10px 3px 6px;
     border-radius: 12px;
   }
 
   .key-word {
-    font-size: 13.5px;
+    font-size: clamp(12.5px, 3.6vw, 14px);
   }
 
   .key-sub {
@@ -1045,7 +1101,8 @@ body.hide-hints .key-native-hint {
   }
 
   .tool-tab {
-    font-size: 9px;
+    font-size: clamp(10px, 2.8vw, 11.5px);
+    padding: 6px 2px;
   }
 
   .percentage-tool {
@@ -1057,15 +1114,24 @@ body.hide-hints .key-native-hint {
   }
 }
 
+@media (max-width: 380px) {
+  .tool-panel {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 .seo-content {
-  max-width: 960px;
-  margin: 28px auto 12px;
-  padding: 26px;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  margin: 16px 0 8px;
+  padding: clamp(16px, 2.5vw, 28px);
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-xl);
   box-shadow: var(--card-shadow);
   line-height: 1.7;
+  overflow-wrap: anywhere;
 }
 
 .seo-content h2 {
@@ -1123,6 +1189,7 @@ body.hide-hints .key-native-hint {
 }
 
 .guide-card {
+  min-width: 0;
   background: var(--surface-muted);
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
@@ -1146,7 +1213,11 @@ body.hide-hints .key-native-hint {
 }
 
 .guide-table-wrap {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
   overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
   margin: 12px 0 16px;
 }
 
